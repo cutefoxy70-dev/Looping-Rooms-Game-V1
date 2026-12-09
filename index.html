@@ -970,6 +970,9 @@ drawShadyPlus=function(p,px,py){
  g.save();g.imageSmoothingEnabled=false;g.drawImage(shadyAtlas7,m[0],m[1],m[2],m[3],ax+m[4],ay+m[5],m[2],m[3]);g.restore();
  if(now<crownStrikeUntil){const cy=ay+m[5]+4;rect(ax-15,cy,8,2,'#e98291');rect(ax+7,cy,8,2,'#e98291');}
 };
+// P7: keep the player's feet on the floor in front of the back wall (was y>=51, which put the body over the baseboard).
+const blockedPrev7=blocked;
+blocked=function(nx,ny){if(!story&&anomaly!=='void'&&ny<64&&ny<y)return true;return blockedPrev7(nx,ny);};
 
 setup();resizeView();new ResizeObserver(resizeView).observe(c.parentElement);window.addEventListener('orientationchange',resizeView);document.addEventListener('fullscreenchange',resizeView);$('instructions').showModal();requestAnimationFrame(tick);
 })();
