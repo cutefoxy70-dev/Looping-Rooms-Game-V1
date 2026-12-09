@@ -28,3 +28,8 @@ If mobile embedding is cramped, use a Carrd button to open the same game URL dir
 
 ## Scope
 Seven test anomalies: missing furniture, entity, gradual red tint, delayed light failure, monitor change, inverted colors, extra chair. No survival, memory, character unlocks, trading, story, or endings yet. No external assets or network calls. Best level saves locally when browser storage is available. No run resume yet.
+
+## Roadmap (planned, not built yet)
+- The original survivor stays the default playable character.
+- Shady becomes playable in the arcade version.
+- More survivors, each with their own story; finishing a survivor's story unlocks new anomaly rooms and encounters.
