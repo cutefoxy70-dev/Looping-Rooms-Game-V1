@@ -1297,7 +1297,7 @@ function campUse8(id){const back=['Leave',closeMenu];
  if(id==='stall'){const s=shady8();if(s)npcMenu(s);else marketMenu8();return;}
  if(id==='car'){const ch=[];if(!CAMP8.used.has('rest'))ch.push(['Rest in the back seat (+30 energy)',()=>{once8('rest');stat8('energy',30);closeMenu();say('You curl up on the back seat. The fog hums against the broken window.');quip8("Comfy, right? Don't shed on my pillow! ...Okay, I shed on it too.");}]);
   if(!CAMP8.used.has('glove'))ch.push(['Check the glovebox',()=>{once8('glove');coins++;bagHud();menu("Shady's car","A shiny coin, a crumpled map of rooms that don't exist yet, and a photo of this car parked under a real sky. You keep the coin.",[['Close',closeMenu]]);}]);
-  ch.push(trinkets.includes('carkey8')?['Open the trunk yourself (steal)',()=>stealTrunk8()]:['Try the trunk',()=>{menu("Shady's car",'The trunk is locked tight. Something inside jingles.',[['Close',closeMenu]]);if(shady8())quip8("Hey! That's my coin stash! ...It's locked anyway. I lost the key. Rrr.");}]);
+  ch.push(hasKeep8('carkey8')?['Open the trunk yourself (steal)',()=>stealTrunk8()]:['Try the trunk',()=>{menu("Shady's car",'The trunk is locked tight. Something inside jingles.',[['Close',closeMenu]]);if(shady8())quip8("Hey! That's my coin stash! ...It's locked anyway. I lost the key. Rrr.");}]);
   ch.push(back);menu("Shady's car",'A red sedan with a smashed window. A sleeping bag is rolled out across the back seat. This is where Shady sleeps.',ch);return;}
  if(id==='fire'){if(!CAMP8.fire){menu('Campfire','A ring of stones around cold ashes. There is a box of matches on one of the stones.',[['Light the fire (+8 energy)',()=>{CAMP8.fire=true;stat8('energy',8);closeMenu();sfx('pickup');say('The embers catch. Warm, for the first time in a while.');quip8('Whoa, you got it going! I can never do that. Rawr!');}],back]);return;}
   menu('Campfire','The fire crackles. The fog keeps its distance.',[...(CAMP8.used.has('warm')?[]:[['Warm your paws (+10 energy)',()=>{once8('warm');stat8('energy',10);closeMenu();say('Warmth soaks into your paws.');}]]),back]);return;}
@@ -1337,7 +1337,7 @@ const OLDSHADY8={'Oh, hello. Need something?':"Oh hey, {G}! Need somethin'?",'Yo
 const voiceMenu8=menu;menu=function(title,txt,choices){if(title==='Shady'&&voidKnown&&typeof txt==='string'){let t=OLDSHADY8[txt]??txt;
  t=t.replace(/^Wants (.*?)\. Offers (.*?)\.( I also have a few things for coins\.)?$/,(m,w,o,c)=>`Ooh, I want ${w.replace(/^a useful item$/,'somethin\' useful').toLowerCase()}! I'll trade ya my ${o.toLowerCase()}. Deal?${c?' Got coins? I sell stuff too!':''}`).replace(/^That's (\d+) coins\. You're a little short\.$/,"That's $1 coins, {G}. You're short! Rrr.");txt=voice8(t);}return voiceMenu8(title,txt,choices);};
 const voiceSay8=say;say=function(t,...r){if(typeof t==='string')t=t.replace('"Rude," Shady mutters, and vanishes.','"Hey! Rude!" Shady huffs, and vanishes.');return voiceSay8(t,...r);};
-function shadyHome8(p,text){if(angry8()){angryMenu8(p);return;}const opts=[...(trinkets.includes('carkey8')?[['Give Shady his car key',()=>returnKey8(p)]]:[]),['Talk',()=>talk8(p)],['Browse the market',()=>marketMenu8(p)],['Sell something',()=>sell8(p)]];if(!p.healed)opts.push(['Approach gently',()=>{p.healed=true;stat8('health',8);menu('Shady',"Rrr... you look wiped, {G}. Take it easy, 'kay?",[['Back',()=>shadyHome8(p)]]);}]);if(!p.traded)opts.push(['Look at offered item',()=>tradeMenu(p)]);opts.push(['Leave',closeMenu]);
+function shadyHome8(p,text){if(angry8()){angryMenu8(p);return;}const opts=[...(hasKeep8('carkey8')?[['Give Shady his car key',()=>returnKey8(p)]]:[]),['Talk',()=>talk8(p)],['Browse the market',()=>marketMenu8(p)],['Sell something',()=>sell8(p)]];if(!p.healed)opts.push(['Approach gently',()=>{p.healed=true;stat8('health',8);menu('Shady',"Rrr... you look wiped, {G}. Take it easy, 'kay?",[['Back',()=>shadyHome8(p)]]);}]);if(!p.traded)opts.push(['Look at offered item',()=>tradeMenu(p)]);opts.push(['Leave',closeMenu]);
  menu('Shady',text||GREET8[Math.floor(Math.random()*GREET8.length)],opts);}
 function talk8(p){const left=TALK8.filter((t,i)=>!(p.asked8||[]).includes(i)&&(t[2]!=='grey'||grey8()));const pick=(left.length?left:TALK8).slice(0,4);
  menu('Shady','Ooh, questions! Ask me anything.',[...pick.map(t=>[t[0],()=>{p.asked8=[...(p.asked8||[]),TALK8.indexOf(t)];menu('Shady',t[1],[['Ask something else',()=>talk8(p)],['Back',()=>shadyHome8(p,'What else?')]]);}]),['Back',()=>shadyHome8(p,'What else?')]]);}
@@ -1363,14 +1363,14 @@ if(devMode&&$('devPanel')){const box=document.createElement('div');box.id='devCo
 Object.assign(items,{carkey8:{name:"Shady's car key",desc:'A little key on a red tag with a crown doodle. Someone in the Void is looking for it.',passive:true}});
 const KEY8={chance:1/150,returnedKey:'lr08-key-returned'};
 function keyReturned8(){try{return localStorage.getItem(KEY8.returnedKey)==='1';}catch(e){return false;}}
-function returnKey8(p){const i=trinkets.indexOf('carkey8');if(i<0)return;trinkets.splice(i,1);coins=Math.min(9999,coins+50);bagHud();try{localStorage.setItem(KEY8.returnedKey,'1');}catch(e){}sfx('pickup');
+function returnKey8(p){if(!takeKeep8('carkey8'))return;coins=Math.min(9999,coins+50);bagHud();try{localStorage.setItem(KEY8.returnedKey,'1');}catch(e){}sfx('pickup');
  const msg="MY KEY!! Rawr! {G}, you found it!! *He unlocks the trunk. It's FULL of coins.* Here, take fifty! The crown says thank you too. ...Okay, it didn't. But it's thinking it.";
  if(p)menu('Shady',msg,[['Thanks, Shady!',closeMenu]]);else menu("Shady's car","The trunk pops open. It's packed with coins. You take 50 and close it.",[['Close',closeMenu]]);say('+50 coins!');}
 /* --- stealing from the trunk: 200 coins, the crown attacks, Shady stops trading --- */
 const ANGRY8='lr08-shady-angry';
 function angry8(){try{return localStorage.getItem(ANGRY8)==='1';}catch(e){return false;}}
 function setAngry8(v){try{v?localStorage.setItem(ANGRY8,'1'):localStorage.removeItem(ANGRY8);}catch(e){}}
-function stealTrunk8(){menu("Shady's car","The key fits. The trunk is packed with Shady's coins. You could take a LOT. He would definitely notice.",[['Take 200 coins',()=>{const i=trinkets.indexOf('carkey8');if(i<0)return;trinkets.splice(i,1);coins=Math.min(9999,coins+200);bagHud();try{localStorage.setItem(KEY8.returnedKey,'1');}catch(e){}setAngry8(true);setOwed8(200);
+function stealTrunk8(){menu("Shady's car","The key fits. The trunk is packed with Shady's coins. You could take a LOT. He would definitely notice.",[['Take 200 coins',()=>{if(!takeKeep8('carkey8'))return;coins=Math.min(9999,coins+200);bagHud();try{localStorage.setItem(KEY8.returnedKey,'1');}catch(e){}setAngry8(true);setOwed8(200);
   crownStrikeUntil=performance.now()+900;setStat('health',stats.health*.5);survivalHud();closeMenu();
   if(shady8())menu('Shady',"HEY!! Those are MINE! *The red crown flares and lashes out at you.* ...No more deals, {G}. Not until you say sorry. Grrr.",[['Leave',closeMenu]]);
   warn('health','+200 coins. The red crown strikes! It takes half your health.');}],['Give the key to Shady instead',()=>returnKey8(shady8())],['Close the trunk',closeMenu]]);}
@@ -1385,7 +1385,7 @@ function angryMenu8(p){const o=owed8(),t=voidKnown?`Nope. You stole from my trun
  menu('Shady',t,[[`Pay him back (${o}● owed)`,()=>sorry8(p)],...(voidKnown?[['Talk',()=>talk8(p)]]:[]),['Leave',closeMenu]]);}
 const angryNpc8=npcMenu;npcMenu=function(p){if(p?.type==='shady'&&!story&&angry8()){angryMenu8(p);return;}return angryNpc8(p);};
 const angryTrade8=tradeMenu;tradeMenu=function(p){if(p?.type==='shady'&&angry8()){angryMenu8(p);return;}return angryTrade8(p);};
-const keySetup8=setup;setup=function(...a){const r=keySetup8.apply(this,a);try{if(!story&&!inDevVoid&&anomaly!=='void'&&level>=3&&!keyReturned8()&&!trinkets.includes('carkey8')&&!supplies.some(s=>s.type==='carkey8')&&Math.random()<KEY8.chance){const pts=[[150,165],[300,140],[185,235],[370,125],[406,192],[78,125]].filter(([a,b])=>!blocked(a,b));if(pts.length){const [a,b]=pts[Math.floor(Math.random()*pts.length)];supplies.push({type:'carkey8',x:a,y:b});}}}catch(e){}return r;};
+const keySetup8=setup;setup=function(...a){const r=keySetup8.apply(this,a);try{if(!story&&!inDevVoid&&anomaly!=='void'&&level>=3&&!keyReturned8()&&!hasKeep8('carkey8')&&!supplies.some(s=>s.type==='carkey8')&&Math.random()<KEY8.chance){const pts=[[150,165],[300,140],[185,235],[370,125],[406,192],[78,125]].filter(([a,b])=>!blocked(a,b));if(pts.length){const [a,b]=pts[Math.floor(Math.random()*pts.length)];supplies.push({type:'carkey8',x:a,y:b});}}}catch(e){}return r;};
 const keyDraw8=drawSupply;drawSupply=function(p){if(p.type!=='carkey8')return keyDraw8(p);if(p.used)return;const {x,y}=p;contactShadow(x,y+4,5,2,.24);
  rect(x-5,y-3,5,5,'#d9b23a');rect(x-4,y-2,3,3,'#2a2420');rect(x,y-1,7,2,'#d9b23a');rect(x+4,y+1,1,2,'#d9b23a');rect(x+6,y+1,1,2,'#d9b23a');rect(x-8,y-6,3,4,'#c92b2b');
  if(graphics!=='low'&&(age*1.3+x*.01)%3<.25){rect(x+1,y-8,1,3,'#fff4cd');rect(x,y-7,3,1,'#fff4cd');}};
@@ -1398,7 +1398,7 @@ function intro8(p,i=0){if(i>=INTRO8.length){setMet8();campNpcMenuIntro8(p);retur
 const campNpcMenuIntro8=npcMenu;npcMenu=function(p){if(p?.type==='shady'&&!story&&grey8()&&!hasMet8()&&!voidKnown){intro8(p);return;}
  if(p?.type==='shady'&&anomaly==='void'&&!story&&!inDevVoid&&grey8()&&!p.metLine8){let seen=false;try{seen=localStorage.getItem('lr08-void-hello')==='1';localStorage.setItem('lr08-void-hello','1');}catch(e){}p.metLine8=true;if(!seen&&hasMet8()){shadyHome8(p,"{G}! It's me! Remember? You said hi and I went 'rawr'? That was me sayin' hi back! Nice to finally talk for real!");return;}}
  return campNpcMenuIntro8(p);};
-if(window.__lr)Object.assign(window.__lr,{trinketIds:()=>[...trinkets],giveKey:()=>{if(!trinkets.includes('carkey8'))trinkets.push('carkey8');bagHud();},keyChance:v=>{if(v!==undefined)KEY8.chance=v;return KEY8.chance;},supplyTypes:()=>supplies.map(s=>s.type),npcMenu:p=>npcMenu(p),voidKnownSet:v=>{voidKnown=v;}});
+if(window.__lr)Object.assign(window.__lr,{trinketIds:()=>[...trinkets],giveKey:()=>{addKeep8('carkey8');bagHud();},keyChance:v=>{if(v!==undefined)KEY8.chance=v;return KEY8.chance;},supplyTypes:()=>supplies.filter(s=>!s.used).map(s=>s.type),npcMenu:p=>npcMenu(p),voidKnownSet:v=>{voidKnown=v;}});
 // new items join the dev "Add item to inventory" list (it was built before this layer)
 if($('devItem'))for(const id of ['carkey8','stew8','fogtea8'])if(![...$('devItem').options].some(o=>o.value===id))$('devItem').append(new Option(items[id].name,id));
 /* P8 sounds: car horn = BigSoundBank 'Horn 3' #3506 (CC0) */
@@ -1726,6 +1726,209 @@ const safeDraw8=drawProp;drawProp=function(p){if(p?.type==='safe8')return drawSa
 const safeBuild8=buildShop8;buildShop8=function(...a){const r=safeBuild8.apply(this,a);props=props.filter(p=>!(p.ghost8&&p.x<80&&p.y>190));props.push({type:'safe8',ghost8:1,x:30,y:196});return r;};
 const safeHint8=updateHint;updateHint=function(){safeHint8();if(shop8()&&$('interactLabel').textContent==='RETURN')$('interactLabel').textContent='FORWARD';};
 if(window.__lr)Object.assign(window.__lr,{blockedAt:(a,b)=>blocked(a,b),propList8:()=>props.map(p=>{const [w,h]=propSize(p);return {type:p.type,key:p.key||'',x:p.x,y:p.y,w,h,ghost:!!p.ghost8};})});
+/* ===== P8 step 2: quests, notes, the bazaar notice board, keepsakes ===== */
+// Saved: the quest log, keepsakes, finished story quests and memory pages (they survive resets).
+const QK8={log:'lr08-quests',keep:'lr08-keepsakes',done:'lr08-quests-done',pages:'lr08-memory-pages',tip:'lr08-note-tip'};
+function qLoad8(k,d){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:d;}catch(e){return d;}}
+function qSave8(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+// keepsakes read straight from storage so older layers can ask early
+function keepList8(){try{const v=JSON.parse(localStorage.getItem('lr08-keepsakes'));return Array.isArray(v)?v:[];}catch(e){return [];}}
+function hasKeep8(id){return keepList8().includes(id);}
+function addKeep8(id){const k=keepList8();if(!k.includes(id)){k.push(id);try{localStorage.setItem('lr08-keepsakes',JSON.stringify(k));}catch(e){}}}
+function takeKeep8(id){const k=keepList8(),i=k.indexOf(id);if(i<0)return false;k.splice(i,1);try{localStorage.setItem('lr08-keepsakes',JSON.stringify(k));}catch(e){}return true;}
+const KEEPS8={
+ carkey8:{name:"Shady's car key",icon:'⚿',col:'#d9b23a',desc:'A little key on a red tag with a crown doodle. Someone in the Void is looking for it.'},
+ gem8:{name:'Red crown gem',icon:'◆',col:'#e8304a',desc:'A warm red gem. It hums when you hold it. It belongs to a certain crown.'},
+ crownthanks8:{name:"The crown's scale",icon:'♛',col:'#ff5a6e',desc:'A tiny red scale the crown shed for you. Shady says that means it likes you. Probably.'},
+ groupphoto8:{name:'Group photo',icon:'▧',col:'#cdbb8a',desc:'Five people in hi-vis vests, smiling in a yellow hallway. The wanderer is in the middle. On the back: "Same time next loop."'},
+ pages8:{name:'Memory pages',icon:'❏',col:'#e9e3ff',desc:'Torn pages of memories. Tap to read.'}};
+const MEM8=[
+ 'A gas station that was open all night. You bought a lighter and a coffee. You remember the hum of the fridge. You don\'t remember the drive home.',
+ 'An office with a buzzing light. Someone said your name, your real one, and you can\'t hear the word now. Only that it was yours.',
+ 'Forty-three candles on a cake nobody ate. You smoked on the balcony instead and watched the street lights blink off one by one.',
+ 'Yellow wallpaper you scratched as a kitten. The same pattern is in Level 000. You checked. Twice.',
+ 'A door you didn\'t open. Behind it, someone was calling for you. You went back to bed. You think about that a lot.',
+ 'Rain on a car roof. The keys were still in it. You were going somewhere. The rooms started right after.'];
+const Q8={active:qLoad8(QK8.log,[]),done:qLoad8(QK8.done,[]),pages:qLoad8(QK8.pages,[]),tab:'bag',note:null,runPack:false,packAt:2+Math.floor(Math.random()*3),board:[],page:0,uid:Date.now()%100000};
+function qSaveAll8(){qSave8(QK8.log,Q8.active);qSave8(QK8.done,Q8.done);qSave8(QK8.pages,Q8.pages);}
+const pad8=n=>String(Math.max(0,n)).padStart(3,'0');
+const rnd8=n=>Math.floor(Math.random()*n);
+const pick8=a=>a[rnd8(a.length)];
+Object.assign(items,{locket8:{name:'Silver locket',desc:'A little locket with a photo of five people inside. Someone lost this.'},
+ note8:{name:'Crumpled note',desc:'A note on the floor.'},pack8:{name:'Abandoned backpack',desc:'Someone else\'s backpack.'},chalk8:{name:'Chalk mark',desc:'A chalk mark on the floor.'},gem8:{name:'Red crown gem',desc:KEEPS8.gem8.desc}});
+try{Object.assign(SELL8,{locket8:2});}catch(e){}
+
+/* --- quest kinds ---
+ fetch:  bring an item (need) to a bazaar notice board, or to Shady (to:'shady')
+ find:   an item (item) turns up in a later room; hand it in (to)
+ reach:  get to level goal this run (a wrong door or collapse fails it)
+ streak: spot goal odd rooms in a row (a mistake starts the count again)
+ search: search goal pieces of furniture
+ marks:  find goal chalk marks (story) */
+function randomQuest8(want){const L=level;const make=[
+ ()=>{const it=pick8(['water','food','medicine']);return {kind:'fetch',title:`Wanted: ${items[it].name}`,text:`Someone needs a ${items[it].name.toLowerCase()}. Pin it to any bazaar notice board.`,need:it,to:'board',reward:{coins:it==='medicine'?6:4}};},
+ ()=>{const n=6+rnd8(5);return {kind:'reach',title:`Go deeper: Level ${pad8(L+n)}`,text:`Reach Level ${pad8(L+n)} this run. A wrong door or collapsing ends it.`,goal:L+n,reward:{coins:4+Math.ceil(n/2)}};},
+ ()=>({kind:'streak',title:'Sharp eyes',text:'Spot 3 odd rooms in a row. Take the left door each time.',goal:3,reward:{coins:6}}),
+ ()=>({kind:'search',title:'Rummage',text:'Search 5 pieces of furniture.',goal:5,reward:{coins:3,item:'water'}})];
+ const kinds=['fetch','reach','streak','search'];if(want&&kinds.includes(want))return make[kinds.indexOf(want)]();const taken=new Set([...Q8.active,...Q8.board,...(Q8.note?[Q8.note.q]:[])].filter(q=>!q.id).map(q=>q.kind));const free=make.filter((f,i)=>!taken.has(kinds[i]));return pick8(free.length?free:make)();}
+const STORY8={
+ group:()=>({id:'group',story:1,kind:'marks',giver:'Lost wanderer',title:'The lost group',text:'The wanderer\'s group left chalk marks when they split up. Find 3 of them.',goal:3,reward:{keep:'groupphoto8',page:1,coins:5}}),
+ locket:()=>({id:'locket',kind:'find',giver:'Lost wanderer',title:'The silver locket',text:'The wanderer lost a locket a few rooms back. Find it and leave it at any bazaar notice board (lost and found).',item:'locket8',spawnAt:level+2+rnd8(3),to:'board',reward:{coins:8,page:1}}),
+ roomservice:()=>({id:'roomservice',kind:'fetch',giver:'Night clerk',title:'Room service',text:'The night clerk needs a sandwich for room 237. Leave it at any bazaar notice board.',need:'sandwich',to:'board',reward:{coins:5}}),
+ gem:()=>({id:'gem',story:1,kind:'find',giver:'Shady',title:"The crown's lost gem",text:"Shady's crown lost a gem somewhere in the Poolrooms (Level 021 and deeper). Find it and bring it to Shady.",item:'gem8',zoneMin:21,to:'shady',reward:{keep:'crownthanks8',page:1,coins:15}}),
+ snack:()=>({id:'snack',kind:'fetch',giver:'Shady',title:'Snack run',text:'Shady wants Krunchos. The bazaar food stall and vending machines sell them. Bring a bag to Shady.',need:'krunch8',to:'shady',reward:{coins:6}})};
+function activeQ8(id){return Q8.active.find(q=>q.id===id);}
+function canTake8(){return Q8.active.length<3;}
+function addQuest8(q,giver){q.uid=++Q8.uid;q.giver=q.giver||giver||'A note';q.have=q.have||0;Q8.active.push(q);qSaveAll8();bagBadge8();try{sfx('pickup');}catch(e){}say(`New quest: ${q.title}. (Bag → Quests)`);}
+function rewardText8(r){const p=[];if(r.coins)p.push(`${r.coins}●`);if(r.item)p.push(items[r.item].name);if(r.keep)p.push(`keepsake: ${KEEPS8[r.keep].name}`);if(r.page)p.push('a memory page');return p.join(' + ');}
+function givePage8(){for(let i=0;i<MEM8.length;i++)if(!Q8.pages.includes(i)){Q8.pages.push(i);qSaveAll8();return i;}return -1;}
+function finish8(q,line){const i=Q8.active.indexOf(q);if(i>=0)Q8.active.splice(i,1);const r=q.reward||{};let extra=0;
+ if(r.item&&!grantTrade(r.item))supplies.push({type:r.item,x:Math.min(440,x+14),y:y+6});
+ if(r.keep)addKeep8(r.keep);if(r.page&&givePage8()<0)extra=3;coins=Math.min(9999,coins+(r.coins||0)+extra);bagHud();
+ if(q.id&&!Q8.done.includes(q.id))Q8.done.push(q.id);qSaveAll8();bagBadge8();try{sfx('pickup');note(784,.25,.05,'triangle','effects');note(1175,.35,.05,'triangle','effects',.12);}catch(e){}
+ say(line||`Quest done: ${q.title}! +${rewardText8(r)}`);}
+function fail8(q,why){const i=Q8.active.indexOf(q);if(i>=0)Q8.active.splice(i,1);qSaveAll8();bagBadge8();setTimeout(()=>say(`Quest failed: ${q.title}. ${why}`),1200);}
+function progress8(q){if(q.kind==='fetch')return bag.includes(q.need)?`You have ${items[q.need].name.toLowerCase()}. Hand it in!`:`Need: ${items[q.need].name}`;
+ if(q.kind==='find'){const got=q.item==='gem8'?hasKeep8('gem8'):bag.includes(q.item);return got?'Found it! Hand it in.':q.zoneMin&&level<q.zoneMin?`Somewhere past Level ${pad8(q.zoneMin)}`:'Keep looking in the next rooms';}
+ if(q.kind==='reach')return `Level ${pad8(level)} / ${pad8(q.goal)}`;return `${q.have||0} / ${q.goal}`;}
+function tick8(q,n=1){q.have=Math.min(q.goal,(q.have||0)+n);qSaveAll8();if(q.have>=q.goal)finish8(q);else say(`${q.title}: ${q.have}/${q.goal}`);}
+
+/* --- offering a quest (people, notes, the board) --- */
+function offerQuest8(title,text,q,giver,back){const full=!canTake8();
+ menu(title,`${text}\n\nQuest: ${q.title}. ${q.text} Reward: ${rewardText8(q.reward)}.`,[[full?'Quest log is full (3 max)':'Accept quest',()=>{addQuest8(q,giver);closeMenu();},full],[back?'Back':'Not now',back||closeMenu]]);}
+
+/* --- spotting odd rooms, searching furniture, reaching levels --- */
+const qAdvance8=advance;advance=function(which){if(!locked&&!story&&!inDevVoid&&!shop8()){const right=(which==='back')===Boolean(anomaly);
+  for(const q of [...Q8.active])if(q.kind==='streak'){if(right&&anomaly)tick8(q);else if(!right&&q.have){q.have=0;qSaveAll8();}}
+  if(!right)Q8.wake=true;}
+ return qAdvance8(which);};
+const qSearch8=search;search=function(p,k){const first=!(p.searches&&(k in p.searches));const r=qSearch8(p,k);if(first)for(const q of [...Q8.active])if(q.kind==='search')tick8(q);return r;};
+const qRestore8=restoreAll;restoreAll=function(...a){const r=qRestore8.apply(this,a);
+ for(const q of [...Q8.active]){if(q.kind==='reach')fail8(q,'The run ended.');if(q.kind==='streak'&&q.have){q.have=0;qSaveAll8();}}
+ Q8.runPack=false;Q8.packAt=2+rnd8(3);return r;};
+const qCollapse8=collapse;collapse=function(...a){if(!locked)Q8.wake=true;return qCollapse8.apply(this,a);};
+
+/* --- floor finds: quest items, chalk marks, crumpled notes, memory pages --- */
+function qSpot8(){const pts=[[150,165],[300,140],[185,235],[370,125],[406,192],[78,125],[250,200],[120,210]].filter(([a,b])=>!blocked(a,b)&&!supplies.some(s=>Math.hypot(s.x-a,s.y-b)<20));return pts.length?pick8(pts):null;}
+const qSetup8=setup;setup=function(...a){const r=qSetup8.apply(this,a);try{
+ if(!story)for(const q of [...Q8.active])if(q.kind==='reach'&&level>=q.goal)finish8(q);
+ if(!story&&!inDevVoid&&!shop8()&&anomaly!=='void'){
+  for(const q of Q8.active){if(q.kind!=='find'||supplies.some(s=>s.type===q.item))continue;const got=q.item==='gem8'?hasKeep8('gem8'):bag.includes(q.item);if(got)continue;
+   if(level>=(q.zoneMin||q.spawnAt||0)&&Math.random()<(q.zoneMin?.3:1)){const s=qSpot8();if(s)supplies.push({type:q.item,x:s[0],y:s[1]});}}
+  if(activeQ8('group')&&level>=1&&Math.random()<.3){const s=qSpot8();if(s)supplies.push({type:'chalk8',x:s[0],y:s[1]});}
+  if(Q8.auto&&level>=2&&Math.random()<Q8.noteChance){const s=qSpot8();if(s)supplies.push({type:'note8',x:s[0],y:s[1]});}}
+ // a note in the backpack, once per run
+ // abandoned backpacks (not yours) hold quest notes: one turns up early each run, then now and then
+ if(Q8.auto&&!story&&!inDevVoid&&!shop8()&&anomaly!=='void'&&level>=2&&!supplies.some(s=>s.type==='pack8')&&((!Q8.runPack&&level>=Q8.packAt)||Math.random()<Q8.packChance)){const s=qSpot8();if(s){Q8.runPack=true;supplies.push({type:'pack8',x:s[0],y:s[1],loot:Math.random()<.5?pick8(['water','food','half','coin']):null});}}
+ // a note on waking up after a bad end
+ if(Q8.auto&&Q8.wake&&level===0&&!story){Q8.wake=false;if(Math.random()<Q8.wakeChance){Q8.note={src:'wake',q:randomQuest8()};bagBadge8();setTimeout(()=>say('A note is stuck to your fur. (Open the bag)'),1500);}}
+}catch(e){}return r;};
+Q8.noteChance=.06;Q8.wakeChance=.5;Q8.packChance=.05;Q8.auto=!window.__lr;// tests turn notes on themselves
+const qOffer8=offer;offer=function(id,claim,leave=closeMenu){
+ if(id==='note8')return readNote8(claim);
+ if(id==='pack8')return openPack8(claim);
+ if(id==='chalk8'){const q=activeQ8('group');claim();if(!q){menu('Chalk mark','An old chalk arrow on the floor. Someone was here.',[['Leave',closeMenu]]);return;}
+  menu('Chalk mark',pick8(['An arrow and the letters "W.G. →". The chalk is still fresh-ish.','"WE WENT RIGHT. COME FIND US." The last word is smudged.','A tally: five marks, one crossed out. Then an arrow.']),[['Note it down',()=>{closeMenu();tick8(q);}]]);return;}
+ if(KEEPS8[id]&&id!=='pages8'){const k=KEEPS8[id];menu(k.name,k.desc+' It would go in your Keepsakes, which you keep even after a reset.',[['Keep it',()=>{addKeep8(id);claim();closeMenu();try{sfx('pickup');}catch(e){}say(`${k.name} added to your Keepsakes.`);}],['Leave it',leave]]);return;}
+ return qOffer8(id,claim,leave);};
+function noteTip8(){try{if(localStorage.getItem(QK8.tip))return '';localStorage.setItem(QK8.tip,'1');}catch(e){}return ' (Notes, abandoned backpacks and quest items can turn up in any room. They don\'t make a room odd.)';}
+function readNote8(claim){claim();const tip=noteTip8();
+ if(Math.random()<.3&&Q8.pages.length<MEM8.length){const i=givePage8();menu('A torn page',`"${MEM8[i]}"\n\nIt feels like your own memory. You keep it with your Keepsakes.${tip}`,[['Keep it',closeMenu]]);return;}
+ const q=randomQuest8();offerQuest8('Crumpled note',pick8(['"Whoever finds this:"','"If you can read this, you\'re still going. Good."','"Help wanted. Pays in coins. Don\'t ask from who."'])+tip,q,'A crumpled note');}
+function openPack8(claim){const p=supplies.find(s=>s.type==='pack8'&&!s.used&&Math.hypot(s.x-x,s.y-y)<40);const loot=p?.loot;const tip=noteTip8();const used=()=>{if(p)p.used=true;};
+ const q=randomQuest8();const intro=pick8(['A worn backpack, not yours. The zipper is broken. Inside there\'s a folded note:','Someone left their backpack here and never came back for it. A note is tucked in the front pocket:','A child-sized backpack covered in patches. Inside, a note in careful handwriting:']);
+ const take=loot?[[loot==='coin'?'Take the coin inside':`Take the ${items[loot].name.toLowerCase()} inside`,()=>{if(loot==='coin'){coins=Math.min(9999,coins+1);bagHud();p.loot=null;if(p.read){used();closeMenu();say('+1 coin.');}else openPack8(claim);return;}if(grantTrade(loot)){p.loot=null;if(p.read){used();closeMenu();say(`Took the ${items[loot].name.toLowerCase()}.`);}else openPack8(claim);}else menu('Abandoned backpack','Your bag is full.',[['Back',()=>openPack8(claim)]]);}]]:[];
+ if(!p||p.read){menu('Abandoned backpack',(loot?'The note is gone. Something is still at the bottom.':'Empty except for some lint and an old receipt.')+tip,[...take,['Leave',closeMenu]]);if(p&&!p.loot)used();return;}
+ const full=!canTake8();menu('Abandoned backpack',`${intro}\n\n"${pick8(['If anyone finds this, finish it for me.','I couldn\'t do it. Maybe you can.','Whoever reads this: the coins are real. I checked.'])}"\n\nQuest: ${q.title}. ${q.text} Reward: ${rewardText8(q.reward)}.${loot?` There's also ${loot==='coin'?'a coin':'a '+items[loot].name.toLowerCase()} inside.`:''}${tip}`,
+  [[full?'Quest log is full (3 max)':'Take the note (accept quest)',()=>{p.read=true;addQuest8(q,'Abandoned backpack');if(!p.loot){used();closeMenu();}else openPack8(claim);},full],...take,['Leave it',()=>{closeMenu();}]]);}
+const qDrawSupply8=drawSupply;drawSupply=function(p){const {x,y,type,used}=p;
+ if(type==='pack8'){if(used)return;const im=IMG8.camp8_camp_backpack;contactShadow(x,y+5,8,2.5,.28);if(im?.naturalWidth)g.drawImage(im,x-8,y-12,16,18);else{rect(x-6,y-10,12,14,'#556b4a');rect(x-4,y-6,8,5,'#3f5236');}return;}
+ if(type==='note8'){if(used)return;contactShadow(x,y+4,5,2,.2);rect(x-5,y-3,10,8,'#e9e2c9');rect(x-4,y-2,8,1,'#9d957c');rect(x-4,y,6,1,'#9d957c');rect(x-4,y+2,7,1,'#9d957c');rect(x+3,y-3,2,2,'#c8c0a4');return;}
+ if(type==='chalk8'){if(used)return;g.save();g.globalAlpha=.75;rect(x-8,y,12,1,'#f2efe6');rect(x+2,y-2,1,1,'#f2efe6');rect(x+3,y-1,1,1,'#f2efe6');rect(x+3,y+1,1,1,'#f2efe6');rect(x+2,y+2,1,1,'#f2efe6');rect(x-7,y+4,2,1,'#f2efe6');rect(x-4,y+4,2,1,'#f2efe6');g.restore();return;}
+ if(type==='gem8'){if(used)return;contactShadow(x,y+4,4,2,.25);rect(x-3,y-4,6,2,'#ff7184');rect(x-4,y-2,8,3,'#e8304a');rect(x-2,y+1,4,2,'#a8182c');if(graphics!=='low'&&(age*1.6)%2<.3){rect(x+3,y-8,1,3,'#ffe0e5');rect(x+2,y-7,3,1,'#ffe0e5');}return;}
+ if(type==='locket8'){if(used)return;contactShadow(x,y+4,4,2,.22);rect(x-1,y-7,2,3,'#c9ccd1');rect(x-3,y-4,6,6,'#d8dbe0');rect(x-2,y-3,4,4,'#9aa0a8');if(graphics!=='low'&&(age*1.2)%3<.25){rect(x+3,y-8,1,3,'#fff');rect(x+2,y-7,3,1,'#fff');}return;}
+ return qDrawSupply8(p);};
+
+/* --- the bazaar notice board --- */
+const qBuild8=buildShop8;buildShop8=function(...a){const r=qBuild8.apply(this,a);const key='w8_amber_notice_board_bare';const [w0,h0]=artSize8(key);const sc=w0<40?2:1,w=w0*sc,h=h0*sc;
+ for(const [sx,sy] of [[310,156],[136,156],[318,180],[150,236],[60,150]]){const box=[sx,sy,w,h];if(nearDoor8(box)||props.some(q=>overlaps8(box,[q.x,q.y,...propSize(q)],4))||npcs.some(n=>Math.abs(n.x-(sx+w/2))<w/2+8&&n.y>sy&&n.y<sy+h+14))continue;props.push({type:'wild8',key,x:sx,y:sy,w,h,board8:1});break;}
+ Q8.board=[];const n=2+(Math.random()<.5?1:0);for(let i=0;i<n;i++)Q8.board.push(randomQuest8());return r;};
+function boardProp8(){return shop8()?props.find(p=>p.board8):null;}
+const qDraw8=draw;draw=function(){qDraw8();const b=boardProp8();if(!b)return;// pinned notes
+ const n=Q8.board.length;for(let i=0;i<n;i++){const nx=b.x+6+i*Math.floor((b.w-14)/Math.max(1,n)),ny=b.y+6+(i%2)*4;rect(nx,ny,9,10,['#efe6c8','#e6eef3','#f3dede'][i%3]);rect(nx+1,ny+3,7,1,'#8c8470');rect(nx+1,ny+5,5,1,'#8c8470');rect(nx+3,ny-1,2,2,'#d23a3a');}};
+function board8(){const ch=[];
+ for(const q of Q8.active){if(q.to!=='board')continue;const it=q.kind==='fetch'?q.need:q.item;if(bag.includes(it))ch.push([`Hand in ${items[it].name} (${q.title}) · +${rewardText8(q.reward)}`,()=>{bag.splice(bag.indexOf(it),1);bagHud();closeMenu();finish8(q);}]);}
+ Q8.board.forEach((q,i)=>ch.push([`Note: ${q.title} · ${rewardText8(q.reward)}`,()=>offerQuest8('Notice board','A note pinned to the board.',q,'Notice board',()=>{if(Q8.active.includes(q))Q8.board.splice(Q8.board.indexOf(q),1);board8();})]));
+ const back=()=>{closeMenu();};menu('Notice board',`A cork board covered in pins. ${Q8.board.length?'A few notes are still up.':'All the notes are taken.'} A box underneath says LOST & FOUND / DROP-OFF.${Q8.active.length>=3?' (Your quest log is full.)':''}`,[...ch,['Leave',back]]);}
+const qNearby8=nearby;nearby=function(){const r=qNearby8();if(r==='back'||r==='forward')return r;const b=boardProp8();if(b){const d=Math.hypot(x-Math.max(b.x,Math.min(x,b.x+b.w)),y-Math.max(b.y,Math.min(y,b.y+b.h)));if(d<22&&!(r?.type==='shop8'))return {type:'board8'};}return r;};
+const qHint8=updateHint;updateHint=function(){qHint8();const a=nearby();if(a?.type==='board8'){$('actionHint').textContent='Notice board';$('interactLabel').textContent='READ';$('interact').classList.add('ready');}};
+const qInspect8=inspect;inspect=function(p){if(p?.type==='board8'){board8();return;}return qInspect8(p);};
+// when a board note is accepted, take it off the board
+const qAdd8=addQuest8;addQuest8=function(q,giver){qAdd8(q,giver);const i=Q8.board.indexOf(q);if(i>=0)Q8.board.splice(i,1);if(Q8.note?.q===q)Q8.note=null;bagBadge8();};
+
+/* --- quest givers: Shady, the wanderer, the clerk --- */
+function shadyQuestOpts8(p){const o=[];
+ for(const q of Q8.active){if(q.to!=='shady')continue;
+  if(q.kind==='fetch'&&bag.includes(q.need))o.push([`Give Shady the ${items[q.need].name}`,()=>{bag.splice(bag.indexOf(q.need),1);bagHud();finish8(q);menu('Shady',voice8("KRUNCHOS!! *crunch crunch* {G}, you're the best. Here, coins! Don't tell the crown I shared."),[['Back',()=>shadyHome8(p)]]);}]);
+  if(q.kind==='find'&&q.item==='gem8'&&hasKeep8('gem8'))o.push(['Give Shady the red gem',()=>{takeKeep8('gem8');finish8(q);menu('Shady',voice8("THE GEM!! *He clicks it back into the crown. The crown glows and, very slowly, drops a tiny red scale into your paw.* Whoa. It NEVER does that. It likes you, {G}! Rawr!"),[['Back',()=>shadyHome8(p)]]);}]);}
+ o.push(['Got any jobs?',()=>{let q=null,t='';
+  if(!Q8.done.includes('gem')&&!activeQ8('gem')){q=STORY8.gem();t="*He points at an empty spot on the crown.* It lost a gem! A red one. I think it fell off in the Poolrooms, past Level 021. The crown's been SO grumpy. Can you find it? Pleeease?";}
+  else if(!activeQ8('snack')){q=STORY8.snack();t="Ooh, yes! I'm STARVING. Bring me Krunchos? The crunchy ones. ...They're all the crunchy ones.";}
+  if(!q){menu('Shady',voice8("Nope! You're already helping. Rawr! *The crown nods. Barely.*"),[['Back',()=>shadyHome8(p)]]);return;}
+  offerQuest8('Shady',voice8(t),q,'Shady',()=>shadyHome8(p));}]);return o;}
+function peopleQuestOpts8(p){if(p.type==='wanderer8'){let q=null,t='';
+  if(!Q8.done.includes('group')&&!activeQ8('group')){q=STORY8.group();t='"My group. We left chalk marks on the floors so we could find each other again. If you see any, remember them for me?"';}
+  else if(!Q8.done.includes('locket')&&!activeQ8('locket')){q=STORY8.locket();t='"I dropped my locket a few rooms back. If you find it, there\'s a lost-and-found box at the bazaar boards. I check them."';}
+  return q?[['Need any help?',()=>offerQuest8('Lost wanderer',t,q,'Lost wanderer',()=>npcMenu(p))]]:[];}
+ if(p.type==='clerk8'&&!activeQ8('roomservice'))return [['Anything I can do?',()=>offerQuest8('Night clerk','"Room 237 ordered a sandwich. Our kitchen has been closed for, oh, forty years. Could you leave one at a bazaar notice board? I\'ll collect it."',STORY8.roomservice(),'Night clerk',()=>npcMenu(p))]];
+ return [];}
+// add the options to the existing talk menus
+const qMenu8=menu;menu=function(title,txt,choices,...rest){try{if(Array.isArray(choices)&&!story){
+  const leave=choices.findIndex(c=>c&&['Leave','Leave it'].includes(c[0]));
+  if(title==='Shady'&&anomaly==='void'&&choices.some(c=>c&&c[0]==='Browse the market')){const s=npcs.find(n=>n.type==='shady');if(s)choices=[...choices.slice(0,leave<0?choices.length:leave),...shadyQuestOpts8(s),...(leave<0?[]:choices.slice(leave))];}
+  else if(['Lost wanderer','Night clerk'].includes(title)&&choices.some(c=>c&&c[0]==='Leave'&&c[1]===closeMenu)){const p=npcs.find(n=>n.type===(title==='Lost wanderer'?'wanderer8':'clerk8'));if(p)choices=[...peopleQuestOpts8(p),...choices];}}}catch(e){}
+ return qMenu8(title,txt,choices,...rest);};
+
+/* --- the bag: Bag / Quests / Keepsakes tabs --- */
+(function(){const inv=$('inventory');if(!inv)return;const css=document.createElement('style');
+ css.textContent='.tabs8{display:flex;gap:6px;margin:4px 0 10px}.tabs8 button{flex:1;padding:7px 4px;font-size:12px;min-height:34px}.tabs8 button.on8{background:#5a4a2c;color:#ffe9b0;border-color:#d4b26a}'
+ +'#inventory[data-tab8="q"] .bag8,#inventory[data-tab8="k"] .bag8{display:none!important}#inventory:not([data-tab8="q"]) #questList8,#inventory:not([data-tab8="k"]) #keepList8{display:none}'
+ +'.qcard8{border:1px solid #5b5340;border-radius:6px;padding:8px 10px;margin:6px 0;background:#1d1b16;font-size:12px;line-height:1.4}.qcard8 b{color:#ffe2a0;font-size:13px}.qcard8 .qp8{color:#9fd59a}.qcard8 .qr8{color:#e5c66a}.qcard8 .qg8{color:#a89f88}.qcard8 button{margin-top:6px;font-size:11px;padding:5px 8px;min-height:30px}'
+ +'.qnote8{border-color:#c9b27a;background:#2a2518}.keep8 button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}.keep8 .kic8{font-size:20px;line-height:1}p.qs8{font-size:12px}#keepNote8{font-size:12px;min-height:3em;white-space:pre-line}'
+ +'#bag.note8{position:relative}#bag.note8::after{content:"!";position:absolute;top:-5px;right:-5px;background:#e2585a;color:#fff;border-radius:50%;width:16px;height:16px;font-size:11px;line-height:16px;text-align:center;font-weight:bold}';document.head.append(css);
+ const tabs=document.createElement('div');tabs.className='tabs8';tabs.innerHTML='<button type="button" data-t="bag">Bag</button><button type="button" data-t="q" id="questTab8">Quests</button><button type="button" data-t="k">Keepsakes</button>';
+ const ql=document.createElement('div');ql.id='questList8';const kl=document.createElement('div');kl.id='keepList8';
+ const h2=inv.querySelector('h2');h2.after(tabs);const close=$('closeBag');inv.insertBefore(ql,close);inv.insertBefore(kl,close);
+ tabs.onclick=e=>{const b=e.target.closest('button');if(b)setTab8(b.dataset.t);};
+ const onOpen=()=>{for(const el of inv.children)if(![tabs,ql,kl,close,h2].includes(el)&&!el.classList.contains('eyebrow'))el.classList.add('bag8');setTab8(Q8.note?'q':'bag');};
+ new MutationObserver(()=>{if(inv.open&&!inv.dataset.seen8){inv.dataset.seen8=1;onOpen();}else if(!inv.open)delete inv.dataset.seen8;}).observe(inv,{attributes:true,attributeFilter:['open']});})();
+function setTab8(t){Q8.tab=t;const inv=$('inventory');inv.dataset.tab8=t;for(const b of document.querySelectorAll('.tabs8 button'))b.classList.toggle('on8',b.dataset.t===t);renderQuests8();renderKeeps8();}
+function bagBadge8(){$('bag')?.classList.toggle('note8',!!Q8.note);const t=$('questTab8');if(t)t.textContent=`Quests (${Q8.active.length}/3)${Q8.note?' !':''}`;}
+function el8(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e;}
+function esc8(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);}
+function renderQuests8(){const root=$('questList8');if(!root)return;root.replaceChildren();bagBadge8();
+ if(Q8.note){const q=Q8.note.q,c=el8('div','qcard8 qnote8',`<b>A note stuck to your fur</b><br>"You'll do better this time. Here's a start."<br><br><b>${esc8(q.title)}</b><br>${esc8(q.text)}<br><span class="qr8">Reward: ${esc8(rewardText8(q.reward))}</span><br>`);
+  const a=el8('button','',canTake8()?'Accept quest':'Quest log is full (3 max)');a.disabled=!canTake8();a.onclick=()=>{addQuest8(q,'A note');Q8.note=null;renderQuests8();};
+  const d=el8('button','','Throw it away');d.style.marginLeft='6px';d.style.width='auto';a.style.width='auto';d.onclick=()=>{Q8.note=null;bagBadge8();renderQuests8();};c.append(a,d);root.append(c);}
+ if(!Q8.active.length)root.append(el8('p','qg8','No active quests. Talk to people, read notes, or check a bazaar notice board.'));
+ for(const q of Q8.active){const c=el8('div','qcard8',`<b>${esc8(q.title)}</b>${q.story?' <span class="qr8">★ story</span>':''}<br><span class="qg8">From: ${esc8(q.giver)}</span><br>${esc8(q.text)}<br><span class="qp8">${esc8(progress8(q))}</span><br><span class="qr8">Reward: ${esc8(rewardText8(q.reward))}</span><br>`);
+  const g=el8('button','','Give up');g.onclick=()=>{if(g.dataset.sure){const i=Q8.active.indexOf(q);if(i>=0)Q8.active.splice(i,1);qSaveAll8();renderQuests8();}else{g.dataset.sure=1;g.textContent='Tap again to give up';}};c.append(g);root.append(c);}
+ const done=Q8.done.filter(id=>STORY8[id]&&STORY8[id]().story).length;root.append(el8('p','qg8 qs8',`Story quests finished: ${done} · Up to 3 quests at a time.`));}
+function renderKeeps8(){const root=$('keepList8');if(!root)return;root.replaceChildren();const list=[...keepList8().filter(id=>KEEPS8[id]),...(Q8.pages.length?['pages8']:[])];
+ root.append(el8('div','',`Keepsakes · ${list.length}/8 <span class="qg8">(kept even after a reset)</span>`));const grid=el8('div','bag-grid keep8');
+ for(let i=0;i<8;i++){const id=list[i];if(!id){grid.append(el8('div','empty','Empty'));continue;}const k=KEEPS8[id];const b=el8('button','',`<span class="kic8" style="color:${k.col}">${k.icon}</span>${esc8(id==='pages8'?`Memory pages ${Q8.pages.length}/${MEM8.length}`:k.name)}`);b.type='button';b.onclick=()=>id==='pages8'?readPages8(0):($('keepNote8').textContent=k.desc);grid.append(b);}
+ root.append(grid,el8('p','','Story items and memories live here. They never take bag space and can\'t be dropped.'));root.lastChild.id='keepNote8';}
+function readPages8(i){const n=$('keepNote8');if(!n)return;const owned=[...Q8.pages].sort((a,b)=>a-b);if(!owned.length)return;i=(i+owned.length)%owned.length;n.replaceChildren();
+ n.append(el8('div','',`<b>Memory page ${owned[i]+1}</b><br>"${esc8(MEM8[owned[i]])}"`));if(owned.length>1){const pv=el8('button','','◂ Prev'),nx=el8('button','','Next ▸');pv.onclick=()=>readPages8(i-1);nx.onclick=()=>readPages8(i+1);pv.style.cssText=nx.style.cssText='font-size:11px;padding:4px 8px;margin:6px 6px 0 0;min-height:28px';n.append(pv,nx);}}
+bagBadge8();
+// keepsakes can't be dropped
+const qDrop8=drop8;drop8=function(list,i){if(KEEPS8[list[i]]){$('bagNote').textContent='Keepsakes stay with you.';return false;}return qDrop8(list,i);};
+if($('devItem'))for(const id of ['locket8'])if(![...$('devItem').options].some(o=>o.value===id))$('devItem').append(new Option(items[id].name,id));
+if(window.__lr)Object.assign(window.__lr,{questState:()=>({active:Q8.active.map(q=>({id:q.id||null,kind:q.kind,title:q.title,have:q.have,goal:q.goal,to:q.to,need:q.need,item:q.item,giver:q.giver})),done:[...Q8.done],pages:[...Q8.pages],keep:keepList8(),note:Q8.note?{src:Q8.note.src,kind:Q8.note.q.kind}:null,board:Q8.board.map(q=>q.kind),tab:Q8.tab}),
+ resetQuests8:()=>{for(const k of Object.values(QK8))try{localStorage.removeItem(k);}catch(e){}Q8.active=[];Q8.done=[];Q8.pages=[];Q8.note=null;Q8.board=[];Q8.runPack=false;Q8.packAt=2;bagBadge8();},
+ addQuest8:(kind,extra)=>{const q=STORY8[kind]?STORY8[kind]():randomQuest8(kind);Object.assign(q,extra||{});addQuest8(q,'Test');return q.uid;},
+ questChances:(n,w,pk)=>{Q8.auto=true;if(pk!==undefined)Q8.packChance=pk;if(n!==undefined)Q8.noteChance=n;if(w!==undefined)Q8.wakeChance=w;},setNote8:src=>{Q8.note={src,q:randomQuest8()};bagBadge8();},boardProp:()=>{const b=boardProp8();return b?{x:b.x,y:b.y,w:b.w,h:b.h}:null;},
+ spawnSupply8:(type,a,b)=>{supplies.push({type,x:a,y:b});},openNpc8:t=>{const p=npcs.find(n=>n.type===t);if(p)npcMenu(p);return !!p;},searchOnce8:()=>search({},'desk'),lockedNow:()=>locked,supplyList8:()=>supplies.map(s=>({type:s.type,x:s.x,y:s.y,used:!!s.used,loot:s.loot||null})),givePage8:()=>givePage8(),nearNow8:()=>{const a=nearby();return typeof a==='string'?a:a?.type||null;},keepIds:()=>keepList8()});
 
 setup();resizeView();new ResizeObserver(resizeView).observe(c.parentElement);window.addEventListener('orientationchange',resizeView);document.addEventListener('fullscreenchange',resizeView);$('instructions').showModal();requestAnimationFrame(tick);
 })();
