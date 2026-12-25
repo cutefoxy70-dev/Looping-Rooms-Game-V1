@@ -2458,6 +2458,39 @@ if(window.__lr)Object.assign(window.__lr,{backroomsMusic8:()=>[...scenes2b.backr
 if(window.__lr)Object.assign(window.__lr,{musicNow8:()=>({k:activeMusic2b?.k||null,gain:activeMusic2b?+(activeMusic2b.g.gain.value+(LOOP8.fading&&LOOP8.fading!==activeMusic2b?LOOP8.fading.g.gain.value:0)).toFixed(3):null,key:zone2b(),pending:pendingMusic2b,wait:+(nextMusic2b-(audio?.currentTime||0)).toFixed(2),state:audio?.state,sound,switchIn:activeMusic2b?.switchAt?+(activeMusic2b.switchAt-audio.currentTime).toFixed(2):null}),loopStay8:v=>{LOOP8.stay=v;}});
 /* ===== P8 fixes: tall things block only at their base, even types added after walk8 (pens, sheep, secret-room props) ===== */
 const fixSize8=propSize;propSize=function(p){if(p?.foot8)return p.foot8;return fixSize8(p);};
+/* ===== P8: saved runs. The run saves on every new room and when the page hides; Continue wakes you in a normal room at that level. ===== */
+const SV8={key:'lr08-run',allow:new URLSearchParams(location.search).get('test')!=='1',started:false};
+function saveRun8(){if(!SV8.allow||!SV8.started||story||inDevVoid)return;try{localStorage.setItem(SV8.key,JSON.stringify({v:1,level,layoutIndex,coins,bag:[...bag],trinkets:[...trinkets],stats:{...stats},bagCapacity,savedAt:Date.now()}));}catch(e){}}
+function loadRun8(){if(!SV8.allow)return null;try{const v=JSON.parse(localStorage.getItem(SV8.key));if(!v||v.v!==1||typeof v.level!=='number')return null;return v;}catch(e){return null;}}
+function clearRun8(){try{localStorage.removeItem(SV8.key);}catch(e){}}
+function continueRun8(){const v=loadRun8();if(!v)return false;level=Math.max(0,v.level|0);if(typeof v.layoutIndex==='number')layoutIndex=v.layoutIndex;
+ coins=Math.max(0,v.coins|0);if(typeof v.bagCapacity==='number')bagCapacity=v.bagCapacity;bag.length=0;for(const i of v.bag||[])if(items[i])bag.push(i);trinkets.length=0;for(const t of v.trinkets||[])if(items[t])trinkets.push(t);
+ for(const k of Object.keys(stats))if(typeof v.stats?.[k]==='number')stats[k]=Math.max(1,Math.min(100,v.stats[k]));
+SV8.started=true;setup('normal');try{bagHud();survivalHud();}catch(e){}say('You wake up where you left off.');return true;}
+const saveSetup8=setup;setup=function(...a){const r=saveSetup8.apply(this,a);saveRun8();return r;};
+addEventListener('pagehide',saveRun8);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun8();});
+if(window.__lr)Object.assign(window.__lr,{saveAllow8:v=>{SV8.allow=!!v;SV8.started=!!v;},saveFresh8:()=>{SV8.started=false;},saveNow8:()=>saveRun8(),saveRaw8:()=>{try{return localStorage.getItem(SV8.key);}catch(e){return null;}},saveLoad8:()=>loadRun8(),continue8:()=>continueRun8(),setRun8:t=>{try{localStorage.setItem(SV8.key,typeof t==='string'?t:JSON.stringify(t));}catch(e){}},runState8:()=>({level,coins,bag:[...bag],trinkets:[...trinkets],stats:{...stats},anomaly,story:story?story.kind:null})});
+// ---- title screen ----
+(function(){const st=document.createElement('style');st.textContent=`#title8{background:rgba(14,11,6,.82);border:2px solid #5d5232;box-shadow:0 0 0 4px rgba(0,0,0,.35);max-width:none;width:min(560px,92vw);padding:28px 20px 16px;color:#f2e6c4;text-align:center}
+#title8::backdrop{background:radial-gradient(ellipse at center,rgba(10,8,4,.35),rgba(0,0,0,.82))}
+#title8 h1{font:bold 44px/1 monospace;letter-spacing:6px;margin:0 0 6px;color:#ffe08a;text-shadow:0 0 14px rgba(255,200,80,.55),3px 3px 0 #3a2c10}
+#title8 .t8sub{font:13px monospace;letter-spacing:4px;color:#cbbd92;margin:0 0 26px}
+#title8 .t8menu{display:flex;flex-direction:column;gap:8px;width:min(320px,80vw);margin:0 auto}
+#title8 button{font:bold 15px monospace;letter-spacing:2px;padding:11px 14px;background:#51472c;color:#f6ecd0;border:2px solid #8a7a48;text-align:left;cursor:pointer}
+#title8 button:hover,#title8 button:focus-visible{background:#6d5f37;outline:none;border-color:#ffe08a}
+#title8 button span{float:right;font-weight:normal;color:#ffe08a}
+#title8 #t8Best{font:12px monospace;letter-spacing:2px;color:#9f9475;margin-top:18px}`;document.head.append(st);
+ const d=document.createElement('dialog');d.id='title8';d.innerHTML=`<h1>LOOPING ROOMS</h1><p class="t8sub">STUDY · DECIDE · REPEAT</p><div class="t8menu"><button id="t8Continue" hidden>CONTINUE</button><button id="t8New">NEW RUN</button><button id="t8Help">HOW TO PLAY</button><button id="t8Settings">SETTINGS</button></div><p id="t8Best"></p>`;document.body.append(d);
+ d.addEventListener('cancel',e=>e.preventDefault());})();
+function showTitle8(){const d=$('title8'),v=loadRun8(),c=$('t8Continue');c.hidden=!v;if(v)c.innerHTML=`CONTINUE <span>Level ${String(v.level).padStart(3,'0')} · ${v.coins|0}●</span>`;$('t8Best').textContent=`BEST · LEVEL ${String(best).padStart(3,'0')}`;if(!d.open)d.showModal();(v?c:$('t8New')).focus();}
+function closeTitle8(){const d=$('title8');if(d.open)d.close();}
+$('t8Continue').onclick=()=>{closeTitle8();continueRun8();};
+$('t8New').onclick=()=>{const v=loadRun8();if(v&&!confirm(`Start over? Your saved run at Level ${String(v.level).padStart(3,'0')} will be lost.`))return;const first=!v&&!best;closeTitle8();locked=false;SV8.started=true;reset();saveRun8();if(first)$('instructions').showModal();};
+$('t8Help').onclick=()=>$('instructions').showModal();
+$('t8Settings').onclick=()=>$('pausePanel').showModal();
+// open the title instead of the instructions when the game first loads (not in test mode)
+{const ins=$('instructions'),orig=ins.showModal.bind(ins);let first=true;ins.showModal=function(){if(first){first=false;if(new URLSearchParams(location.search).get('test')!=='1'){showTitle8();return;}}return orig();};}
+if(window.__lr)Object.assign(window.__lr,{titleForce8:()=>showTitle8(),closeTitle8:()=>closeTitle8()});
 
 setup();resizeView();new ResizeObserver(resizeView).observe(c.parentElement);window.addEventListener('orientationchange',resizeView);document.addEventListener('fullscreenchange',resizeView);$('instructions').showModal();requestAnimationFrame(tick);
 })();
